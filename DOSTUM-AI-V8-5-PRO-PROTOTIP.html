@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DOSTUM AI TRADER V8.5 PRO — Prototip</title>
+<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{--bg:#050b13;--panel:#0b1725;--panel2:#0e2031;--line:#19415d;--text:#e8f5ff;--muted:#91a9bf;--green:#00e99a;--red:#ff526d;--cyan:#19caff;--yellow:#ffd45a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#12314c,#07111d 48%,#03070c);color:var(--text);font:14px Inter,system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid var(--line);background:#071522eF;position:sticky;top:0;z-index:3}
+.brand{font-size:21px;font-weight:900;letter-spacing:.3px}.brand b{color:var(--green)}.sub{font-size:11px;color:var(--muted);margin-top:3px}
+.status{border:1px solid #176449;background:#08271e;color:var(--green);padding:8px 12px;border-radius:30px;font-weight:800}
+nav{display:flex;gap:7px;padding:10px 14px;overflow:auto;border-bottom:1px solid #102d43}
+nav a{white-space:nowrap;text-decoration:none;color:#cceeff;border:1px solid var(--line);background:#0a1a29;padding:8px 13px;border-radius:8px;font-weight:700;font-size:12px}
+main{max-width:1800px;margin:auto;padding:12px;display:grid;grid-template-columns:230px minmax(0,1fr) 330px;gap:11px}
+.panel{min-width:0;background:linear-gradient(155deg,#0d1d2d,#081421);border:1px solid var(--line);border-radius:12px;padding:11px;box-shadow:0 8px 25px #0005}
+h3{margin:2px 0 10px;font-size:13px;letter-spacing:.3px}.muted,small{color:var(--muted)}
+input,select,button{background:#071522;color:var(--text);border:1px solid #205071;border-radius:8px;padding:9px;font:inherit}
+button{cursor:pointer;font-weight:750}button.active,.primary{background:linear-gradient(135deg,#007cb8,#00b9d5);border-color:#20caff;color:white}
+input{width:100%}.coinlist{margin-top:9px;display:grid;gap:5px}.coin{display:flex;justify-content:space-between;gap:5px;padding:9px;border:1px solid #153b55;border-radius:8px;background:#081827;cursor:pointer}.coin.sel{border-color:var(--cyan);background:#0b2940}.pos{color:var(--green)}.neg{color:var(--red)}
+.toolbar{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:9px}.toolbar select{min-width:105px}.pricebar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:#071a2a;border:1px solid #174966;border-radius:10px;padding:12px;margin-bottom:9px}
+.symbol{font-size:17px;font-weight:850}.price{font-size:26px;font-weight:900;color:var(--green)}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-bottom:9px}.stat{padding:9px;border:1px solid #173d59;border-radius:8px;background:#091a29}.stat b{display:block;margin-top:4px}
+#chart{height:470px;border:1px solid #1b5475;border-radius:9px;overflow:hidden;background:#030a12}.chartnote{font-size:11px;color:var(--muted);margin-top:7px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}.card{background:#091a29;border:1px solid #1b4964;border-radius:9px;padding:10px}.card b{display:block;font-size:17px;margin-top:5px}
+.signal{font-size:19px;font-weight:900;color:var(--yellow)}.exchange-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #173247}.exchange-row:last-child{border:0}
+.progress{height:8px;border-radius:9px;background:#142b3c;overflow:hidden;margin-top:8px}.progress i{display:block;height:100%;width:62%;background:linear-gradient(90deg,#00bb78,#00f0a0)}
+footer{max-width:1800px;margin:0 auto;padding:12px;color:#7893aa;font-size:11px}
+@media(max-width:1100px){main{grid-template-columns:1fr 310px}.left{display:none}}
+@media(max-width:760px){header{padding:10px}.brand{font-size:17px}main{grid-template-columns:1fr;padding:7px}.right{order:3}.stats{grid-template-columns:repeat(2,1fr)}#chart{height:390px}.price{font-size:22px}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">◉ DOSTUM AI <b>TRADER V8.5 PRO</b></div><div class="sub">Çoklu Borsa • Canlı Piyasa • Grafik • AI Analiz • Sermaye Koruma</div></div><div class="status" id="status">● BAĞLANTI BEKLENİYOR</div></header>
+<nav><a href="#chartPanel">▥ Grafik</a><a href="#exchangePanel">◎ Borsalar</a><a href="#aiPanel">✦ AI Analiz</a><a href="#riskPanel">◇ Risk Yönetimi</a></nav>
+<main>
+<aside class="panel left"><h3>★ COIN TAKİP LİSTESİ</h3><input id="search" placeholder="Coin ara (BTC, DOGE, XRP...)"><div class="coinlist" id="coinlist"></div></aside>
+<section class="panel" id="chartPanel">
+<div class="toolbar"><select id="symbol"><option>BTC/USDT</option><option>ETH/USDT</option><option>SOL/USDT</option><option>DOGE/USDT</option><option>XRP/USDT</option><option>LUNC/USDT</option></select><select id="tf"><option value="1m">1 dakika</option><option value="5m">5 dakika</option><option value="15m">15 dakika</option><option value="1H" selected>1 saat</option><option value="4H">4 saat</option><option value="1D">1 gün</option></select><button id="refresh" class="primary">↻ Yenile</button><button id="latest">Son mum</button></div>
+<div class="pricebar"><div><div class="symbol" id="symbolTitle">BTC/USDT • OKX</div><small>Canlı piyasa fiyatı</small></div><div><span class="price" id="lastPrice">—</span> <b id="change">—</b></div></div>
+<div class="stats"><div class="stat"><small>24s Hacim</small><b id="volume">—</b></div><div class="stat"><small>24s Yüksek</small><b id="high">—</b></div><div class="stat"><small>24s Düşük</small><b id="low">—</b></div><div class="stat"><small>Veri Kaynağı</small><b>OKX • Public API</b></div></div>
+<div id="chart"></div><div class="chartnote" id="chartNote">Mum grafiği • yakınlaştırma ve kaydırma desteklenir. 1 dakikalık görünüm sade mum grafiğidir.</div>
+<div class="grid2"><div class="card"><small>GRAFİK DURUMU</small><b id="chartState">Veri bekleniyor</b></div><div class="card"><small>SON GÜNCELLEME</small><b id="updated">—</b></div></div>
+</section>
+<aside class="panel right">
+<div id="aiPanel" class="card"><h3>🤖 AI YÖN ANALİZİ</h3><div class="signal" id="bias">VERİ BEKLENİYOR</div><small>Bu prototipte AI sinyali henüz etkin değil.</small><div class="progress"><i></i></div></div>
+<div class="card" id="exchangePanel" style="margin-top:9px"><h3>⇄ BORSALAR ARASI FİYAT</h3><div class="exchange-row"><span>OKX</span><b id="okxPrice">—</b></div><div class="exchange-row"><span>Binance</span><b id="binancePrice">—</b></div><div class="exchange-row"><span>Bybit</span><b id="bybitPrice">—</b></div><div class="exchange-row"><span>Fiyat farkı</span><b id="spread">—</b></div><small>Herkese açık spot ticker verileri; farklı sözleşme türleri bire bir karşılaştırılmayabilir.</small></div>
+<div class="card" id="riskPanel" style="margin-top:9px"><h3>◇ SERMAYE KORUMA</h3><div class="exchange-row"><span>Otomatik emir</span><b class="pos">Kapalı</b></div><div class="exchange-row"><span>Risk uyarısı</span><b class="neg">Aktif</b></div><div class="exchange-row"><span>İşlem maliyeti</span><b>Hesaplanacak</b></div><small>Bu sürüm emir göndermez ve yatırım tavsiyesi vermez.</small></div>
+</aside>
+</main>
+<footer>DOSTUM AI TRADER V8.5 PRO • Bağımsız prototip • Gerçek piyasa verisi için herkese açık uç noktalar kullanılır. Sinyaller ve emir entegrasyonu henüz etkin değildir. Yatırım tavsiyesi değildir.</footer>
+<script>
+const $=id=>document.getElementById(id);
+const coins=['BTC/USDT','ETH/USDT','SOL/USDT','DOGE/USDT','XRP/USDT','LUNC/USDT','PEPE/USDT','SHIB/USDT','BNB/USDT','CHUMP/USDT'];
+let chart,candleSeries,volumeSeries,lastBars=[],timer=null;
+const okxInst=s=>s.replace('/','-');
+const tfMap={'1m':'1m','5m':'5m','15m':'15m','1H':'1H','4H':'4H','1D':'1D'};
+function initChart(){
+ chart=LightweightCharts.createChart($('chart'),{layout:{background:{color:'#030a12'},textColor:'#b9d0e3'},grid:{vertLines:{color:'#102338'},horzLines:{color:'#102338'}},rightPriceScale:{borderColor:'#23445d'},timeScale:{borderColor:'#23445d',timeVisible:true,secondsVisible:false},crosshair:{mode:LightweightCharts.CrosshairMode.Normal},handleScroll:true,handleScale:true});
+ candleSeries=chart.addCandlestickSeries({upColor:'#00d995',downColor:'#ff526d',borderUpColor:'#00d995',borderDownColor:'#ff526d',wickUpColor:'#00d995',wickDownColor:'#ff526d'});
+ volumeSeries=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'',scaleMargins:{top:.82,bottom:0}});
+ new ResizeObserver(()=>chart.applyOptions({width:$('chart').clientWidth,height:$('chart').clientHeight})).observe($('chart'));
+}
+function renderCoins(){const q=$('search').value.toUpperCase();$('coinlist').innerHTML=coins.filter(s=>s.includes(q)).map(s=>`<div class="coin ${s===$('symbol').value?'sel':''}" data-s="${s}"><b>${s}</b><small>Spot</small></div>`).join('');document.querySelectorAll('.coin').forEach(el=>el.onclick=()=>{$('symbol').value=el.dataset.s;loadAll()})}
+async function json(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
+async function loadCandles(){
+ const sym=$('symbol').value.replace('/','-'),tf=tfMap[$('tf').value];
+ const d=await json(`https://www.okx.com/api/v5/market/candles?instId=${encodeURIComponent(sym)}&bar=${tf}&limit=300`);
+ if(d.code!=='0'||!d.data?.length)throw Error(d.msg||'OKX mum verisi yok');
+ const bars=d.data.slice().reverse().map(x=>({time:Math.floor(Number(x[0])/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[5]})).filter(x=>Number.isFinite(x.time)&&x.open>0);
+ lastBars=bars;candleSeries.setData(bars);volumeSeries.setData(bars.map(x=>({time:x.time,value:x.volume,color:x.close>=x.open?'#00b97888':'#ff526d88'})));
+ chart.timeScale().fitContent();$('chartState').textContent=`${bars.length} mum yüklendi`; $('updated').textContent=new Date().toLocaleTimeString('tr-TR');
+ const last=bars.at(-1);$('lastPrice').textContent=last.close.toLocaleString('en-US',{maximumFractionDigits:8});
+}
+async function loadTickers(){
+ const s=$('symbol').value.split('/')[0],pair=$('symbol').value.replace('/','');
+ const [o,b,y]=await Promise.allSettled([
+ json(`https://www.okx.com/api/v5/market/ticker?instId=${s}-USDT`),
+ json(`https://api.binance.com/api/v3/ticker/price?symbol=${pair}`),
+ json(`https://api.bybit.com/v5/market/tickers?category=spot&symbol=${pair}`)
+ ]);
+ let vals=[];
+ if(o.status==='fulfilled'&&o.value.data?.[0]){const v=+o.value.data[0].last;$('okxPrice').textContent=v.toPrecision(9);vals.push(v);$('volume').textContent=(+o.value.data[0].volCcy24h).toLocaleString('en-US',{maximumFractionDigits:1});}
+ else $('okxPrice').textContent='—';
+ if(b.status==='fulfilled'&&b.value.price){const v=+b.value.price;$('binancePrice').textContent=v.toPrecision(9);vals.push(v)}else $('binancePrice').textContent='—';
+ if(y.status==='fulfilled'&&y.value.result?.list?.[0]){const v=+y.value.result.list[0].lastPrice;$('bybitPrice').textContent=v.toPrecision(9);vals.push(v)}else $('bybitPrice').textContent='—';
+ if(vals.length>1){const spread=(Math.max(...vals)-Math.min(...vals));$('spread').textContent=spread.toPrecision(5)+' USDT'}else $('spread').textContent='—';
+}
+async function loadAll(){
+ $('status').textContent='● VERİ ALINIYOR';$('symbolTitle').textContent=$('symbol').value+' • OKX';
+ try{await Promise.all([loadCandles(),loadTickers()]);$('status').textContent='● CANLI VERİ';$('status').style.color='var(--green)';}
+ catch(e){$('status').textContent='● VERİ HATASI';$('status').style.color='var(--red)';$('chartState').textContent=e.message;}
+ renderCoins();
+}
+$('symbol').onchange=loadAll;$('tf').onchange=loadAll;$('refresh').onclick=loadAll;$('latest').onclick=()=>chart.timeScale().scrollToRealTime();$('search').oninput=renderCoins;
+initChart();renderCoins();loadAll();timer=setInterval(async()=>{try{await loadCandles();await loadTickers()}catch(e){$('status').textContent='● BAĞLANTI KONTROLÜ'}},5000);
+</script>
+</body></html>
